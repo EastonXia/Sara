@@ -9,10 +9,36 @@ type ConfigObject = Record<string, unknown>;
 /** 动态加载业务配置文件（路径运行时才知道），用 createRequire，不覆盖全局 require */
 const runtimeRequire = createRequire(__filename);
 
+function isPlainObject(value: unknown): value is ConfigObject {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * 深合并：嵌套普通对象递归合并，标量与数组整体替换，undefined 视为不覆盖。
+ * 不修改入参，返回新对象。
+ */
+export function deepMerge(base: ConfigObject, override: ConfigObject): ConfigObject {
+  const result: ConfigObject = { ...base };
+  for (const key of Object.keys(override)) {
+    const overrideValue = override[key];
+    if (overrideValue === undefined) {
+      continue;
+    }
+    const baseValue = result[key];
+    result[key] =
+      isPlainObject(baseValue) && isPlainObject(overrideValue) ? deepMerge(baseValue, overrideValue) : overrideValue;
+  }
+  return result;
+}
+
 /**
  * 对照 elpis-core/loader/config.js + env.js
  *
- * 合并顺序（后者覆盖前者，浅合并，与 1.0 一致）：
+ * 合并顺序（后者覆盖前者，深合并：嵌套对象逐层合并，不整段替换）：
  *   框架 config/config.default.js
  *   ← 业务 app/config/config.default.js
  *   ← 业务 app/config/config.{local|beta|prod}.js（按 _ENV）
@@ -34,12 +60,10 @@ export class ConfigService {
     const businessDefault = this.loadIfExists(path.join(businessConfigDir, 'config.default.js'));
     const envOverlay = this.loadIfExists(path.join(businessConfigDir, `config.${this.envFileSuffix()}.js`));
 
-    this.config = {
-      ...frameworkDefault,
-      ...businessDefault,
-      ...envOverlay,
-      ...this.pickDefined(options, ['name', 'homePage']),
-    };
+    this.config = [frameworkDefault, businessDefault, envOverlay, this.pickDefined(options, ['name', 'homePage'])].reduce(
+      (acc, layer) => deepMerge(acc, layer),
+      {} as ConfigObject,
+    );
   }
 
   get<T = unknown>(key: string): T | undefined {

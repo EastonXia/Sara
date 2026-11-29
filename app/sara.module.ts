@@ -2,6 +2,7 @@ import { DynamicModule, INestApplication, Module, Type } from '@nestjs/common';
 import * as fs from 'fs';
 import { createRequire } from 'module';
 import * as path from 'path';
+import { AiModule } from './ai/ai.module';
 import { FallbackModule } from './common/fallback/fallback.module';
 import { applyStaticAssets } from './common/middleware/static.middleware';
 import { ExtendModule } from './extend/extend.module';
@@ -43,7 +44,7 @@ function scanBusinessModules(): Type<unknown>[] {
 
 /**
  * 框架根模块。业务模块由 register() 扫描产物得到，不写死在源码里。
- * 顺序钉死：Extend / Project / View / ...扫到的业务模块 / Fallback；
+ * 顺序钉死：Extend / Project / View / Ai / ...扫到的业务模块 / Fallback；
  * Fallback 必须最后，否则 @Get('*') 会抢走前面的 GET 路由。
  */
 @Module({})
@@ -51,7 +52,7 @@ export class SaraModule {
   static register(): DynamicModule {
     return {
       module: SaraModule,
-      imports: [ExtendModule, ProjectModule, ViewModule, ...scanBusinessModules(), FallbackModule],
+      imports: [ExtendModule, ProjectModule, ViewModule, AiModule, ...scanBusinessModules(), FallbackModule],
     };
   }
 
