@@ -4,11 +4,12 @@ import * as path from 'path';
 import { BaseController } from '../common/base/base.controller';
 import { ConfigService } from '../config/config.service';
 import { AgentScannerService } from './agent/agent-scanner.service';
+import { AGENT_GRAPH_EDGES, AGENT_GRAPH_NODES } from './lc-lg-runtime/langgraph/agent.graph';
+import { LangGraphOrchestratorService } from './lc-lg-runtime/langgraph/langgraph-orchestrator.service';
 import { LlmGateway } from './llm/llm.gateway';
 import type { LlmMessage } from './llm/llm.interface';
 import { resolveRagFixturesPath } from './rag/internal/load-rag-config';
 import { RetrieverService } from './rag/retriever.service';
-import { OrchestratorService } from './runtime/orchestrator.service';
 import { SkillScannerService } from './skill/skill-scanner.service';
 import { ToolRegistryService } from './tool/tool-registry.service';
 import { TraceService } from './trace/trace.service';
@@ -66,7 +67,7 @@ export class AiController extends BaseController {
     private readonly skills: SkillScannerService,
     private readonly tools: ToolRegistryService,
     private readonly agents: AgentScannerService,
-    private readonly orchestrator: OrchestratorService,
+    private readonly orchestrator: LangGraphOrchestratorService,
     private readonly trace: TraceService,
     private readonly config: ConfigService,
     private readonly retriever: RetrieverService,
@@ -163,6 +164,12 @@ export class AiController extends BaseController {
   @Get('agent/list')
   listAgents() {
     return this.success(this.agents.list());
+  }
+
+  /** LangGraph 循环图的节点与边（静态观测，与 lc-lg-runtime 中的图定义一致） */
+  @Get('agent/graph')
+  getAgentGraph() {
+    return this.success({ nodes: AGENT_GRAPH_NODES, edges: AGENT_GRAPH_EDGES });
   }
 
   /**

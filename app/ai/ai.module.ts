@@ -4,6 +4,7 @@ import { AiController } from './ai.controller';
 import { EmbeddingModule } from './embedding/embedding.module';
 import { EvalRunnerService } from './eval/eval-runner.service';
 import { GuardrailModule } from './guardrail/guardrail.module';
+import { LcLgRuntimeModule } from './lc-lg-runtime/lc-lg-runtime.module';
 import { LlmModule } from './llm/llm.module';
 import { McpModule } from './mcp/mcp.module';
 import { MemoryModule } from './memory/memory.module';
@@ -28,6 +29,7 @@ import { TraceModule } from './trace/trace.module';
     McpModule,
     AgentModule,
     RuntimeModule,
+    LcLgRuntimeModule,
     TraceModule,
     RagModule,
     MemoryModule,
