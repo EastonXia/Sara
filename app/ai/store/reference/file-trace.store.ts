@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'fs/promises';
 import { join } from 'path';
-import type { TraceRun } from '../../runtime/runtime.types';
+import type { TraceRun } from '../../contracts';
 import type { TraceStore } from '../store.interface';
 
 /** runId 由框架生成（UUID），这里再做一次白名单校验，防止路径穿越 */

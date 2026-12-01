@@ -1,7 +1,7 @@
 import type { BaseMessage } from '@langchain/core/messages';
 import { Annotation } from '@langchain/langgraph';
-import type { ExecOutcome } from '../../runtime/executor.service';
-import type { Step } from '../../runtime/runtime.types';
+import type { Step } from '../../contracts';
+import type { ExecOutcome } from '../../tool/executor.service';
 
 /** LangGraph 图中的节点名。每个节点写入的 step 都带 node 字段，用于观测 */
 export type GraphNodeName = 'plan' | 'execute' | 'observe';

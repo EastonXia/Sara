@@ -4,10 +4,10 @@ import * as fs from 'fs';
 import * as glob from 'glob';
 import * as path from 'path';
 import { ConfigService } from '../../config/config.service';
-import { EmbeddingGateway } from '../embedding/embedding.gateway';
 import { VECTOR_STORE, type VectorRecord, type VectorStore } from '../store/store.interface';
 import type { Chunker, RagHit, ResolvedRagOptions } from './rag.interface';
 import { resolveChunker, resolveRagOptions } from './internal/load-rag-config';
+import { resolveEmbedder } from './internal/load-embedding-config';
 
 /** 灌库时收集的文本文件后缀 */
 const TEXT_FILE_PATTERN = '**/*.{md,txt}';
@@ -29,12 +29,11 @@ export class RetrieverService {
   private readonly chunker: Chunker;
 
   constructor(
-    config: ConfigService,
+    private readonly configService: ConfigService,
     @Inject(VECTOR_STORE) private readonly store: VectorStore,
-    private readonly embedding: EmbeddingGateway,
   ) {
-    this.options = resolveRagOptions(config);
-    this.chunker = resolveChunker(config, this.options);
+    this.options = resolveRagOptions(configService);
+    this.chunker = resolveChunker(configService, this.options);
   }
 
   /**
@@ -64,7 +63,7 @@ export class RetrieverService {
       return { ingested: 0, chunks: 0 };
     }
 
-    const vectors = await this.embedding.embed(pending.map(item => item.text));
+    const vectors = await resolveEmbedder(this.configService).embed(pending.map(item => item.text));
     if (vectors.length !== pending.length) {
       throw new Error(`embedding 返回数量不一致：期望 ${pending.length}，实际 ${vectors.length}`);
     }
@@ -87,7 +86,7 @@ export class RetrieverService {
     if (text.length === 0) {
       throw new Error('retrieve: query 不能为空');
     }
-    const [vector] = await this.embedding.embed([text]);
+    const [vector] = await resolveEmbedder(this.configService).embed([text]);
     if (!vector) {
       throw new Error('retrieve: embedding 未返回查询向量');
     }

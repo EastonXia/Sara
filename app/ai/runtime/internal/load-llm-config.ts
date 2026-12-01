@@ -1,8 +1,8 @@
+import { ChatOpenAI } from '@langchain/openai';
 import { createRequire } from 'module';
 import * as path from 'path';
 import type { ConfigService } from '../../../config/config.service';
-import type { LlmProvider } from '../llm.interface';
-import { OpenAiCompatibleProvider } from '../providers/openai-compatible';
+import type { LlmProvider } from '../../contracts';
 
 /** 占位 apiKey：demo 的 config.default.js 默认值，未在 local/prod 覆盖时视为未配置 */
 const PLACEHOLDER_API_KEY = 'xxxx';
@@ -12,10 +12,10 @@ const runtimeRequire = createRequire(__filename);
 
 /**
  * 单个 model 的配置。两种写法二选一：
- * - 内置协议：provider + baseURL + model + apiKey
+ * - 内置协议：provider + baseURL + model + apiKey（走 LangChain）
  * - 自定义实现：use 指向编译产物的绝对路径，框架直接加载其导出的 LlmProvider，不校验上面几项
  */
-export interface LlmModelConfig {
+interface LlmModelConfig {
   provider?: string;
   use?: string;
   baseURL?: string;
@@ -24,15 +24,18 @@ export interface LlmModelConfig {
 }
 
 /** ai.llm 配置段 */
-export interface LlmConfig {
+interface LlmConfig {
   default: string;
   models: Record<string, LlmModelConfig>;
 }
 
+/** resolveLlm 的判别联合：内置协议给 LangChain 的 ChatOpenAI；自定义实现给 LlmProvider */
+export type ResolvedLlm = { kind: 'langchain'; model: ChatOpenAI } | { kind: 'custom'; provider: LlmProvider };
+
 type ProviderCtor = new (config: LlmModelConfig) => unknown;
 
 /** 读取合并后的 ai.llm（ConfigService 已深合并，这里不做任何二次合并或间接引用） */
-export function loadLlmConfig(config: ConfigService): LlmConfig {
+function loadLlmConfig(config: ConfigService): LlmConfig {
   const llm = config.get<{ llm?: LlmConfig }>('ai')?.llm;
   if (!llm) {
     throw new Error('ai.llm 未配置：请在 demo 的 config.default.js 中声明 ai.llm');
@@ -41,35 +44,42 @@ export function loadLlmConfig(config: ConfigService): LlmConfig {
 }
 
 /**
- * 解析出 Provider 实例。name 缺省时使用 ai.llm.default。
- * - 配了 use：加载自定义模块，见 loadCustomProvider
- * - 否则按 provider 字段走内置协议；缺 apiKey 或仍是占位 'xxxx' 直接抛错，不发请求，错误信息不回显 key。
+ * 解析 LLM。modelName 缺省时使用 ai.llm.default。
+ * - 配了 use：构造函数 → new 之后走 custom；实例直接走 custom
+ * - provider 为 openai-compatible：走 LangChain（ChatOpenAI）。缺 apiKey 或仍是占位 'xxxx' 直接抛错，不发请求，错误信息不回显 key。
  */
-export function resolveLlmProvider(config: ConfigService, name?: string): LlmProvider {
-  const llm = loadLlmConfig(config);
-  const modelName = name ?? llm.default;
-  const modelConfig = llm.models?.[modelName];
+export function resolveLlm(configService: ConfigService, modelName?: string): ResolvedLlm {
+  const llm = loadLlmConfig(configService);
+  const name = modelName ?? llm.default;
+  const modelConfig = llm.models?.[name];
   if (!modelConfig) {
-    throw new Error(`ai.llm.models.${modelName} 未配置`);
+    throw new Error(`ai.llm.models.${name} 未配置`);
   }
 
   if (modelConfig.use) {
-    return loadCustomProvider(modelName, modelConfig);
+    return { kind: 'custom', provider: loadCustomProvider(name, modelConfig) };
   }
 
   const { provider, baseURL, model, apiKey } = modelConfig;
   if (!apiKey || apiKey === PLACEHOLDER_API_KEY) {
-    throw new Error(`ai.llm.models.${modelName}.apiKey 未配置（仍为占位值），请在 config.local.js 中覆盖为真实 key`);
+    throw new Error(`ai.llm.models.${name}.apiKey 未配置（仍为占位值），请在 config.local.js 中覆盖为真实 key`);
   }
   if (!baseURL || !model) {
-    throw new Error(`ai.llm.models.${modelName} 缺少 baseURL 或 model`);
+    throw new Error(`ai.llm.models.${name} 缺少 baseURL 或 model`);
   }
 
   switch (provider) {
     case 'openai-compatible':
-      return new OpenAiCompatibleProvider({ baseURL, apiKey, model });
+      return {
+        kind: 'langchain',
+        model: new ChatOpenAI({
+          model,
+          apiKey,
+          configuration: { baseURL },
+        }),
+      };
     default:
-      throw new Error(`ai.llm.models.${modelName}.provider=${provider} 暂不支持`);
+      throw new Error(`ai.llm.models.${name}.provider=${provider} 暂不支持`);
   }
 }
 

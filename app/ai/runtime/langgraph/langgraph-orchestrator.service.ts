@@ -7,15 +7,22 @@ import { ThreadService } from '../../memory/thread.service';
 import { SkillScannerService } from '../../skill/skill-scanner.service';
 import type { ThreadCheckpoint } from '../../store/store.interface';
 import { TraceService } from '../../trace/trace.service';
-import { ExecutorService } from '../../runtime/executor.service';
-import { GUARDRAIL_REFUSAL, type RunHooks } from '../../runtime/orchestrator.service';
-import type { RunResult, Step } from '../../runtime/runtime.types';
+import type { RunResult, Step } from '../../contracts';
+import { ExecutorService } from '../../tool/executor.service';
 import { ToolRegistryService } from '../../tool/tool-registry.service';
 import { buildAgentTools } from '../langchain/skill-tool.adapter';
 import { LangChainPlannerService, toBaseMessages } from '../langchain/langchain-planner.service';
 import { resolveMaxIterations } from '../internal/load-runtime-config';
 import { buildAgentGraph } from './agent.graph';
 import type { GraphStep } from './agent.state';
+
+/** run 过程中的旁路回调（流式端点用于逐步推送 step），不影响决策 */
+export interface RunHooks {
+  onStep?(step: Step): void;
+}
+
+/** 输入被护栏拦截时返回给用户的固定文案（不进入模型，不写入会话记忆） */
+export const GUARDRAIL_REFUSAL = '抱歉，该请求包含不允许的内容，已被安全策略拦截。';
 
 /**
  * HTTP 生产路径的编排器（LangGraph 实现）。对外签名与 runtime/OrchestratorService 一致：

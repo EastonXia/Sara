@@ -1,4 +1,4 @@
-import type { RunResult, Step } from '../runtime/runtime.types';
+import type { RunResult, Step } from '../contracts';
 
 /**
  * 评测断言库。纯函数，零 Nest 依赖：demo 的 node 跑批脚本可直接 require 本文件。

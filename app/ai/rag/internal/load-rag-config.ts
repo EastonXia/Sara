@@ -1,6 +1,6 @@
 import * as path from 'path';
 import type { ConfigService } from '../../../config/config.service';
-import { loadUseExport } from '../../common/load-use-export';
+import { loadUseExport } from './load-use-export';
 import { DefaultChunker } from '../chunker';
 import type { Chunker, RagOptions, ResolvedRagOptions } from '../rag.interface';
 

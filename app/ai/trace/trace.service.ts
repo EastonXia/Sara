@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import type { Step, TraceRun } from '../runtime/runtime.types';
+import type { Step, TraceRun } from '../contracts';
 import { TRACE_STORE, type TraceStore } from '../store/store.interface';
 
 /**

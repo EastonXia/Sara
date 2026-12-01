@@ -6,6 +6,8 @@
   "files": [
     "dist",
     "index.js",
+    "index.d.ts",
+    "nest.d.ts",
     "app",
     "config",
     "model"

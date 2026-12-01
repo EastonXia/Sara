@@ -2,7 +2,7 @@
  * Store 接口（框架无状态：所有事实来源经此接口读写，实现由 demo 注入）。
  * 字段在对应 T 中填充。
  */
-import type { TraceRun } from '../runtime/runtime.types';
+import type { TraceRun } from '../contracts';
 
 /** Trace 持久化注入 token（StoreModule 绑定实现） */
 export const TRACE_STORE = 'TRACE_STORE';

@@ -2,7 +2,7 @@ import { ToolMessage } from '@langchain/core/messages';
 import type { StructuredTool } from '@langchain/core/tools';
 import { END, START, StateGraph } from '@langchain/langgraph';
 import type { ResolvedAgent } from '../../agent/agent.interface';
-import { type CallAction, type ExecutorService, toObservation } from '../../runtime/executor.service';
+import { type CallAction, type ExecutorService, toObservation } from '../../tool/executor.service';
 import { SkillToolAdapter } from '../langchain/skill-tool.adapter';
 import type { LangChainPlannerService } from '../langchain/langchain-planner.service';
 import { AgentState, type AgentStateType, type GraphNodeName, type GraphStep } from './agent.state';

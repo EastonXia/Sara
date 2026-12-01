@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { ResolvedAgent } from '../agent/agent.interface';
+import type { PlanAction } from '../contracts';
 import { SkillScannerService } from '../skill/skill-scanner.service';
-import type { ToolSource } from '../tool/tool.interface';
-import { ToolRegistryService } from '../tool/tool-registry.service';
-import type { PlanAction } from './runtime.types';
+import type { ToolSource } from './tool.interface';
+import { ToolRegistryService } from './tool-registry.service';
 
 export type CallAction = Extract<PlanAction, { kind: 'call' }>;
 
